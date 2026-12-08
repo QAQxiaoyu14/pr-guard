@@ -1,0 +1,39 @@
+name: Feature request
+description: Suggest a check, a provider or a workflow improvement.
+title: 'feat: '
+labels: [feature]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The review problem
+      description: What kind of pull request is still hard to triage today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should pr-guard do
+      description: Be specific about the signal it should look at and the finding it should produce.
+    validations:
+      required: true
+  - type: textarea
+    id: false-positives
+    attributes:
+      label: When would this be wrong?
+      description: Every heuristic has false positives. Naming them up front is the fastest way to get a change merged.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - classification / labels
+        - quality checks
+        - security checks
+        - summary / model prompting
+        - providers
+        - CLI
+        - GitHub Action
+        - documentation
+    validations:
+      required: true
