@@ -1,0 +1,51 @@
+name: Bug report
+description: Something in pr-guard produced a wrong result or crashed.
+title: 'bug: '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. A minimal diff is worth more than a long description —
+        pr-guard is a diff tool, so most bugs are reproducible from the patch alone.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did pr-guard output, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: diff
+    attributes:
+      label: Minimal diff
+      description: Paste the smallest patch that reproduces the problem (redact secrets).
+      render: diff
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command or workflow step
+      placeholder: 'pr-guard analyze --diff changes.patch --json'
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: pr-guard version
+      placeholder: 'v0.1.0 (or the action ref you pinned)'
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - rules only (no API key)
+        - openai
+        - deepseek
+        - grok
+        - ollama
+    validations:
+      required: true
