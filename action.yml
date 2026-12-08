@@ -1,0 +1,79 @@
+name: 'pr-guard'
+description: 'Summarise, label and risk-check incoming pull requests before you read them.'
+author: 'pr-guard contributors'
+
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  github-token:
+    description: 'Token used to read the pull request, post one comment and apply labels.'
+    required: false
+    default: ${{ github.token }}
+  provider:
+    description: 'Model provider: rules | openai | deepseek | grok | ollama. Defaults to auto-detect, then rules.'
+    required: false
+    default: ''
+  model:
+    description: 'Model id for the selected provider. Defaults to the provider recommendation.'
+    required: false
+    default: ''
+  base-url:
+    description: 'Override the OpenAI-compatible base URL (proxies, self-hosted gateways).'
+    required: false
+    default: ''
+  api-key:
+    description: 'API key for the provider. Prefer setting OPENAI_API_KEY / DEEPSEEK_API_KEY / GROK_API_KEY in the environment.'
+    required: false
+    default: ''
+  config-path:
+    description: 'Path to a .pr-guard.yml file. Defaults to auto-discovery in the repository root.'
+    required: false
+    default: ''
+  comment:
+    description: 'Post (or update) a single sticky comment with the report.'
+    required: false
+    default: 'true'
+  labels:
+    description: 'Create and apply the category and size labels.'
+    required: false
+    default: 'true'
+  fail-on:
+    description: 'Fail the job when findings reach this level: none | warn | error.'
+    required: false
+    default: 'none'
+  max-diff-chars:
+    description: 'Maximum number of diff characters sent to the model.'
+    required: false
+    default: ''
+  dry-run:
+    description: 'Analyse and log the report without writing anything to GitHub.'
+    required: false
+    default: 'false'
+  pr-number:
+    description: 'Pull request number, only needed for workflow_dispatch runs.'
+    required: false
+    default: ''
+
+outputs:
+  labels:
+    description: 'Comma-separated labels that were suggested or applied.'
+  category:
+    description: 'Detected category: bug | feature | docs | chore.'
+  size:
+    description: 'Detected size: XS | S | M | L | XL.'
+  risk:
+    description: 'Risk level: low | medium | high.'
+  summary:
+    description: 'One-sentence summary of the change.'
+  flags:
+    description: 'Total number of findings.'
+  blocking:
+    description: 'Number of findings with severity "error".'
+  comment-url:
+    description: 'URL of the created or updated report comment.'
+
+runs:
+  using: 'node20'
+  main: 'dist/index.cjs'

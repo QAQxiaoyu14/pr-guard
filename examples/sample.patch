@@ -1,0 +1,72 @@
+diff --git a/src/http.ts b/src/http.ts
+index 3f1c2aa..9b4d10e 100644
+--- a/src/http.ts
++++ b/src/http.ts
+@@ -1,12 +1,27 @@
+-export async function getJson(url: string): Promise<unknown> {
+-  const response = await fetch(url);
+-  if (!response.ok) {
+-    throw new Error(`HTTP ${response.status}`);
+-  }
+-  return response.json();
++const RETRYABLE = new Set([429, 500, 502, 503, 504]);
++
++export interface RetryOptions {
++  attempts?: number;
++  baseDelayMs?: number;
++}
++
++export async function getJson(url: string, options: RetryOptions = {}): Promise<unknown> {
++  const attempts = options.attempts ?? 3;
++  const baseDelayMs = options.baseDelayMs ?? 200;
++
++  for (let attempt = 0; attempt < attempts; attempt += 1) {
++    const response = await fetch(url);
++    if (response.ok) return response.json();
++    if (!RETRYABLE.has(response.status) || attempt === attempts - 1) {
++      throw new Error(`HTTP ${response.status}`);
++    }
++    await new Promise((resolve) => setTimeout(resolve, baseDelayMs * 2 ** attempt));
++  }
++  throw new Error('unreachable');
+ }
+diff --git a/tests/http.test.ts b/tests/http.test.ts
+new file mode 100644
+index 0000000..41c9f2b
+--- /dev/null
++++ b/tests/http.test.ts
+@@ -0,0 +1,18 @@
++import { describe, expect, it, vi } from 'vitest';
++import { getJson } from '../src/http.js';
++
++describe('getJson', () => {
++  it('retries a 503 and then succeeds', async () => {
++    vi.stubGlobal('fetch', vi.fn()
++      .mockResolvedValueOnce(new Response(null, { status: 503 }))
++      .mockResolvedValueOnce(new Response('{"ok":true}', { status: 200 })));
++    await expect(getJson('https://example.test', { baseDelayMs: 1 })).resolves.toEqual({ ok: true });
++  });
++
++  it('does not retry a 404', async () => {
++    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
++    vi.stubGlobal('fetch', fetchMock);
++    await expect(getJson('https://example.test', { baseDelayMs: 1 })).rejects.toThrow('HTTP 404');
++    expect(fetchMock).toHaveBeenCalledTimes(1);
++  });
++});
+diff --git a/README.md b/README.md
+index 7c1b8de..e2a4f01 100644
+--- a/README.md
++++ b/README.md
+@@ -20,6 +20,10 @@ npm install widget
+ ## Usage
+ 
+ ```ts
+ import { getJson } from 'widget';
+ ```
++
++Transient failures (429, 5xx) are retried three times with exponential backoff:
++
++```ts
++await getJson(url, { attempts: 5, baseDelayMs: 500 });
++```
