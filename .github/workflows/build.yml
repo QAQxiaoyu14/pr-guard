@@ -1,0 +1,26 @@
+name: build-kext
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch MacKernelSDK
+        run: git clone --depth 1 https://github.com/acidanthera/MacKernelSDK.git
+      - name: Build
+        run: make SDK="$PWD/MacKernelSDK" 2>&1 | tee build.log
+      - name: Inspect result
+        run: |
+          file YMTCProbe.kext/Contents/MacOS/YMTCProbe
+          otool -hv YMTCProbe.kext/Contents/MacOS/YMTCProbe
+          nm -u YMTCProbe.kext/Contents/MacOS/YMTCProbe | head -40
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: YMTCProbe
+          path: |
+            YMTCProbe.kext
+            build.log
+            build/*.log
